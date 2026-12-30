@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -b --pretty false"
+    "typecheck": "tsc -b --pretty false",
+    "deploy": "npm run build && node scripts/deploy-gh-pages.mjs"
   },
   "dependencies": {
     "@fontsource-variable/lora": "^6.0.1",
