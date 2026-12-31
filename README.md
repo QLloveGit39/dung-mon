@@ -94,7 +94,7 @@ src/
     quiz.ts               chia trang (theo môn / trộn đều), PRNG có seed
     presets.ts            hồ sơ mẫu + điền ngẫu nhiên
     format.ts             xuất JSON + tóm tắt văn bản
-    *.test.ts             35 unit test
+    *.test.ts             38 unit test
   components/
     HomeScreen.tsx        trang giới thiệu, phương pháp, hồ sơ mẫu
     QuizScreen.tsx        làm bài, tiến độ, chuyển trang
@@ -106,7 +106,7 @@ src/
 
 ## Kiểm thử
 
-35 test trong 3 tệp:
+38 test trong 3 tệp:
 
 - `recommend.test.ts` — công thức điểm, điều chỉnh, đủ 13 môn, không NaN, xếp hạng/tie-breaker ổn định, cảnh báo, fit level, kết quả các hồ sơ mẫu.
 - `quiz.test.ts` — 13 × 5 = 65 câu, không trùng câu, chế độ trộn đều (mỗi trang 5 môn × 5 chiều, mỗi môn đủ 5 chiều).
@@ -116,3 +116,9 @@ src/
 
 - Màu chủ đạo: giấy ấm `#f5efe3`, xanh rừng `#1d4a3c`, san hô `#df6843`, kem `#fbf7ef`; font Lora (tiêu đề) + Be Vietnam Pro (nội dung).
 - Không có yêu cầu mạng khi sử dụng. Dữ liệu bài làm chỉ nằm trong `localStorage` của máy người dùng; xuất JSON/chép tóm tắt do người dùng chủ động thực hiện.
+
+## Chia sẻ & triển khai
+
+- Trang công khai: https://qllovegit39.github.io/dung-mon/ (GitHub Pages, nguồn: nhánh `gh-pages`, thư mục `/`).
+- Ảnh chia sẻ 1200×630: `public/share-card.png`; thẻ Open Graph / Twitter Card khai báo trong `index.html` với URL tuyệt đối.
+- Cập nhật bản mới: `npm run deploy` (build → đẩy `dist/` lên nhánh `gh-pages`). Sau khi đổi ảnh đại diện chia sẻ, dùng Facebook Sharing Debugger để làm mới cache.
