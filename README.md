@@ -1,6 +1,6 @@
 # Đúng Môn — la bàn chọn môn thi Học sinh giỏi
 
-Web app tiếng Việt giúp học sinh THPT chọn môn thi HSG dựa trên **65 câu hỏi Likert** (13 môn × 5 câu) và **engine chấm điểm thuần luật, chạy hoàn toàn trong trình duyệt**. Không AI/LLM, không gọi mạng, không backend, không tài khoản.
+Web app tiếng Việt giúp học sinh THPT chọn môn thi HSG dựa trên **65 câu hỏi Likert** (13 môn × 5 câu) và **engine chấm điểm thuần luật, chạy hoàn toàn trong trình duyệt**. Không dùng AI/LLM khi chạy, không gọi mạng, không backend, không tài khoản. Ứng dụng được xây dựng với sự hỗ trợ của AI coding Agent (xem mục About trong app).
 
 ## Tính năng
 
@@ -99,7 +99,7 @@ src/
     persistence.ts        lưu localStorage + cookie rút gọn dự phòng, chỉ “Làm lại” mới xóa
     *.test.ts             47 unit test
   components/
-    HomeScreen.tsx        trang giới thiệu, phương pháp, hồ sơ mẫu, banner bài đã lưu
+    HomeScreen.tsx        trang giới thiệu, phương pháp, hồ sơ mẫu, banner bài đã lưu, About người tạo + tem “Made with AI coding Agent”
     QuizScreen.tsx        làm bài, tiến độ, chuyển trang
     ResultsScreen.tsx     Top 1, Top 3, biểu đồ, điều chỉnh, CTA, nút Làm lại nổi bật
     GuideScreen.tsx       trang Cách dùng (#huong-dan) + FAQ
@@ -108,6 +108,7 @@ src/
   App.tsx                 state machine, persistence, điều hướng, xuất/chép
   styles.css              design system + responsive
 public/
+  creator-avatar.png      ảnh đại diện người tạo (Lê Anh Quân) dùng trong mục About
   share-card.png          ảnh OG/Twitter 1200×630
   youtube-thumbnail.png   thumbnail YouTube 1280×720 (16:9), không có bản Stories
   share-preview.html      trang xem trước thẻ chia sẻ trên Zalo, Messenger, X, Telegram, Threads, YouTube
@@ -125,6 +126,7 @@ public/
 ## Ghi chú thiết kế
 
 - Màu chủ đạo: giấy ấm `#f5efe3`, xanh rừng `#1d4a3c`, san hô `#df6843`, kem `#fbf7ef`; font Lora (tiêu đề) + Be Vietnam Pro (nội dung).
+- **About người tạo** (`#about`): Lê Anh Quân (2012, lớp 9A1, Trường THCS Bảo Yên, tỉnh Lào Cai), mục đích làm app, liên kết GitHub (https://github.com/QLloveGit39) và Facebook (https://www.facebook.com/quaanlee212), kèm tem **“Made with AI coding Agent”** trên ảnh đại diện, trong ghi chú About và ở chân trang.
 - Không có yêu cầu mạng khi sử dụng. Dữ liệu bài làm chỉ nằm trong trình duyệt của máy người dùng (`localStorage` + cookie dự phòng); không có backend, không theo dõi. Xuất JSON/chép tóm tắt do người dùng chủ động thực hiện. Xóa dữ liệu trang trong trình duyệt hoặc dùng chế độ ẩn danh cũng sẽ xóa bài đã lưu.
 
 ## Chia sẻ & triển khai

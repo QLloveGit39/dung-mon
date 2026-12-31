@@ -1,17 +1,40 @@
 import {
   ArrowRight,
   ArrowUpRight,
+  CalendarDays,
   CheckCircle2,
   Clock3,
+  ExternalLink,
+  GraduationCap,
   Layers3,
+  MapPin,
   RotateCcw,
   Scale,
+  School,
   ShieldCheck,
   Shuffle,
+  Sparkles,
+  Target,
 } from 'lucide-react';
 import { DIMENSIONS, GROUPS, SUBJECTS } from '../data/subjects';
 import { DEMO_PRESETS, type DemoPresetId } from '../engine/presets';
 import { Brand } from './Brand';
+
+function GithubMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+      <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18.92-.26 1.9-.39 2.88-.39.98 0 1.96.13 2.88.39 2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+    </svg>
+  );
+}
+
+function FacebookMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+      <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047v-2.66c0-3.026 1.792-4.697 4.533-4.697 1.313 0 2.686.235 2.686.235v2.971H15.83c-1.491 0-1.956.93-1.956 1.886v2.265h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073Z" />
+    </svg>
+  );
+}
 
 interface HomeScreenProps {
   answeredCount: number;
@@ -48,6 +71,7 @@ export function HomeScreen({
         <nav className="home-nav" aria-label="Điều hướng chính">
           <a href="#cach-tinh-diem">Cách tính điểm</a>
           <a href="#thu-mau">Xem thử</a>
+          <a href="#about">About</a>
           <button type="button" className="nav-link" onClick={onOpenGuide}>
             Cách dùng
           </button>
@@ -278,6 +302,102 @@ export function HomeScreen({
             ))}
           </div>
         </section>
+
+        <section className="about-section" id="about" aria-labelledby="about-title">
+          <div className="about-card">
+            <div className="about-portrait">
+              <div className="about-photo-wrap">
+                <img
+                  className="about-photo"
+                  src="./creator-avatar.png"
+                  width="400"
+                  height="400"
+                  alt="Ảnh đại diện của Lê Anh Quân"
+                />
+                <div className="about-agent-stamp" aria-label="Tem Made with AI coding Agent">
+                  <Sparkles size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Made with</span>
+                  <strong>AI coding Agent</strong>
+                </div>
+              </div>
+              <ul className="about-facts" aria-label="Thông tin cơ bản">
+                <li>
+                  <CalendarDays size={14} aria-hidden="true" /> 2012
+                </li>
+                <li>
+                  <GraduationCap size={14} aria-hidden="true" /> Lớp 9A1
+                </li>
+                <li>
+                  <School size={14} aria-hidden="true" /> THCS Bảo Yên
+                </li>
+                <li>
+                  <MapPin size={14} aria-hidden="true" /> Lào Cai
+                </li>
+              </ul>
+            </div>
+
+            <div className="about-copy">
+              <p className="eyebrow">About · Người tạo ra Đúng Môn</p>
+              <h2 id="about-title">
+                Mình là <em>Lê Anh Quân.</em>
+              </h2>
+              <p className="about-lead">
+                Sinh năm 2012, học sinh lớp 9A1, Trường THCS Bảo Yên, tỉnh Lào Cai. Mình làm Đúng Môn
+                với mong muốn giúp các bạn chọn môn thi HSG bằng dữ liệu thay vì đoán theo cảm giác.
+              </p>
+
+              <blockquote className="about-purpose">
+                <Target size={20} strokeWidth={2.1} aria-hidden="true" />
+                <div>
+                  <span>Mục đích làm Đúng Môn</span>
+                  <p>“Không muốn ai cũng bị bước nhầm như mình.”</p>
+                </div>
+              </blockquote>
+
+              <div className="about-agent-note">
+                <Sparkles size={16} strokeWidth={2.1} aria-hidden="true" />
+                <p>
+                  <strong>Tem “Made with AI coding Agent”:</strong> ý tưởng, nội dung, câu hỏi và kiểm
+                  tra cuối do mình phụ trách; AI coding Agent hỗ trợ viết mã, dựng giao diện và chạy
+                  kiểm thử.
+                </p>
+              </div>
+
+              <div className="about-links" aria-label="Liên kết của người tạo">
+                <a
+                  className="about-link"
+                  href="https://github.com/QLloveGit39"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="about-link-icon about-link-github">
+                    <GithubMark />
+                  </span>
+                  <span className="about-link-copy">
+                    <small>GitHub</small>
+                    <strong>github.com/QLloveGit39</strong>
+                  </span>
+                  <ExternalLink size={15} aria-hidden="true" />
+                </a>
+                <a
+                  className="about-link"
+                  href="https://www.facebook.com/quaanlee212"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="about-link-icon about-link-facebook">
+                    <FacebookMark />
+                  </span>
+                  <span className="about-link-copy">
+                    <small>Facebook</small>
+                    <strong>facebook.com/quaanlee212</strong>
+                  </span>
+                  <ExternalLink size={15} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="site-footer">
@@ -288,9 +408,18 @@ export function HomeScreen({
         <div className="footer-meta">
           <span>Không backend · Không AI/LLM · Không tốn token</span>
           <span>Dữ liệu bài làm chỉ nằm trong trình duyệt của bạn.</span>
-          <button type="button" className="footer-link" onClick={onOpenGuide}>
-            Cách dùng &amp; câu hỏi thường gặp
-          </button>
+          <div className="footer-links">
+            <a className="footer-link" href="#about">
+              About người làm
+            </a>
+            <button type="button" className="footer-link" onClick={onOpenGuide}>
+              Cách dùng &amp; câu hỏi thường gặp
+            </button>
+            <span className="footer-stamp">
+              <Sparkles size={12} strokeWidth={2.2} aria-hidden="true" />
+              Made with AI coding Agent
+            </span>
+          </div>
         </div>
       </footer>
     </div>
