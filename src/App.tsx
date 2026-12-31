@@ -1,19 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { GuideScreen } from './components/GuideScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { QuizScreen } from './components/QuizScreen';
+import { RestartDialog } from './components/RestartDialog';
 import { ResultsScreen } from './components/ResultsScreen';
-import { QUESTIONS } from './data/subjects';
 import {
   buildExportFileName,
   buildExportPayload,
   buildSummaryText,
 } from './engine/format';
+import {
+  STORAGE_KEY,
+  buildExpiredProgressCookie,
+  buildProgressCookie,
+  loadStoredState,
+  readCookieValue,
+  type StoredState,
+} from './engine/persistence';
 import { buildPresetAnswers, randomAnswers, type DemoPresetId } from './engine/presets';
 import { buildQuizPages, type QuizMode } from './engine/quiz';
 import {
   EMPTY_ADJUSTMENTS,
   isComplete,
-  normalizeAdjustments,
   recommend,
   type AdjustmentKey,
   type Adjustments,
@@ -22,64 +30,61 @@ import {
 } from './engine/recommend';
 
 type Screen = 'home' | 'quiz' | 'results';
-
-interface StoredState {
-  screen: Screen;
-  mode: QuizMode;
-  answers: Answers;
-  adjustments: Adjustments;
-  pageIndex: number;
-  shuffleSeed: number;
-}
+type View = Screen | 'guide';
 
 interface ToastState {
   id: number;
   message: string;
 }
 
-const STORAGE_KEY = 'dung-mon:state:v1';
+const GUIDE_HASH = '#huong-dan';
 const DEFAULT_SEED = 2026;
 
-function sanitizeAnswers(raw: unknown): Answers {
-  if (!raw || typeof raw !== 'object') return {};
-  const source = raw as Record<string, unknown>;
-  const result: Answers = {};
-  for (const question of QUESTIONS) {
-    const value = source[question.id];
-    if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 5) {
-      result[question.id] = value as AnswerValue;
-    }
-  }
-  return result;
+function loadBootState(): StoredState | null {
+  return loadStoredState({
+    getItem: (key) => window.localStorage.getItem(key),
+    getCookie: (name) => readCookieValue(document.cookie, name),
+  });
 }
 
-function loadStoredState(): StoredState | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<StoredState>;
-    const mode: QuizMode = parsed.mode === 'mixed' ? 'mixed' : 'grouped';
-    const answers = sanitizeAnswers(parsed.answers);
-    const complete = isComplete(answers);
-    let screen: Screen = 'home';
-    if (parsed.screen === 'results' && complete) screen = 'results';
-    else if (parsed.screen === 'quiz') screen = 'quiz';
-    const storedPage = typeof parsed.pageIndex === 'number' && Number.isFinite(parsed.pageIndex) ? parsed.pageIndex : 0;
-    const storedSeed =
-      typeof parsed.shuffleSeed === 'number' && Number.isFinite(parsed.shuffleSeed)
-        ? Math.abs(Math.trunc(parsed.shuffleSeed)) >>> 0
-        : DEFAULT_SEED;
+function isSecurePage(): boolean {
+  return window.location.protocol === 'https:';
+}
 
-    return {
-      screen,
-      mode,
-      answers,
-      adjustments: normalizeAdjustments(parsed.adjustments),
-      pageIndex: Math.min(Math.max(Math.trunc(storedPage), 0), 12),
-      shuffleSeed: storedSeed || DEFAULT_SEED,
-    };
+/** Lưu tiến độ & kết quả: localStorage (chính) + cookie dự phòng. */
+function persistBrowserState(state: StoredState): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    return null;
+    // Trình duyệt chặn localStorage hoặc hết dung lượng: cookie vẫn là phương án dự phòng.
+  }
+  try {
+    document.cookie = buildProgressCookie(state, isSecurePage());
+  } catch {
+    // Cookie bị chặn: ứng dụng vẫn chạy bình thường.
+  }
+}
+
+/** Chỉ gọi khi người dùng xác nhận "Làm lại": xóa cứng bài cũ khỏi trình duyệt. */
+function clearBrowserState(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Bỏ qua.
+  }
+  try {
+    document.cookie = buildExpiredProgressCookie(isSecurePage());
+  } catch {
+    // Bỏ qua.
+  }
+}
+
+function stripGuideHash(): void {
+  if (window.location.hash !== GUIDE_HASH) return;
+  try {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  } catch {
+    window.location.hash = '';
   }
 }
 
@@ -131,8 +136,9 @@ async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 export default function App() {
-  const [boot] = useState<StoredState | null>(() => loadStoredState());
+  const [boot] = useState<StoredState | null>(() => loadBootState());
   const [screen, setScreen] = useState<Screen>(boot?.screen ?? 'home');
+  const [guideOpen, setGuideOpen] = useState<boolean>(() => window.location.hash === GUIDE_HASH);
   const [mode, setMode] = useState<QuizMode>(boot?.mode ?? 'grouped');
   const [answers, setAnswers] = useState<Answers>(boot?.answers ?? {});
   const [adjustments, setAdjustments] = useState<Adjustments>({
@@ -141,6 +147,7 @@ export default function App() {
   const [pageIndex, setPageIndex] = useState(boot?.pageIndex ?? 0);
   const [shuffleSeed, setShuffleSeed] = useState(boot?.shuffleSeed ?? DEFAULT_SEED);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
 
   const toastId = useRef(0);
   const toastTimer = useRef<number | null>(null);
@@ -158,6 +165,17 @@ export default function App() {
     };
   }, []);
 
+  // Nút Back/Forward của trình duyệt khi đang ở trang hướng dẫn (#huong-dan).
+  useEffect(() => {
+    const syncGuideFromHash = () => setGuideOpen(window.location.hash === GUIDE_HASH);
+    window.addEventListener('popstate', syncGuideFromHash);
+    window.addEventListener('hashchange', syncGuideFromHash);
+    return () => {
+      window.removeEventListener('popstate', syncGuideFromHash);
+      window.removeEventListener('hashchange', syncGuideFromHash);
+    };
+  }, []);
+
   const pages = useMemo(() => buildQuizPages(mode, shuffleSeed), [mode, shuffleSeed]);
   const answeredCount = Object.keys(answers).length;
   const allAnswered = isComplete(answers);
@@ -166,26 +184,15 @@ export default function App() {
     [allAnswered, answers, adjustments],
   );
 
+  // Tự động lưu mỗi khi có thay đổi: từng câu trả lời, điều chỉnh, chế độ, trang đang làm.
+  // Trạng thái "đang mở trang hướng dẫn" không ghi đè màn hình đã lưu.
   useEffect(() => {
-    const state: StoredState = {
-      screen,
-      mode,
-      answers,
-      adjustments,
-      pageIndex,
-      shuffleSeed,
-    };
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Trình duyệt chặn localStorage hoặc hết dung lượng: ứng dụng vẫn chạy bình thường.
-    }
+    persistBrowserState({ screen, mode, answers, adjustments, pageIndex, shuffleSeed });
   }, [screen, mode, answers, adjustments, pageIndex, shuffleSeed]);
 
-  const handleStart = () => {
+  const startOrResume = () => {
     if (allAnswered) {
       setScreen('results');
-      scrollPageTop(false);
       return;
     }
     if (answeredCount > 0) {
@@ -194,13 +201,18 @@ export default function App() {
       );
       setPageIndex(firstIncomplete === -1 ? 0 : firstIncomplete);
       setScreen('quiz');
-      scrollPageTop(false);
       return;
     }
     setAnswers({});
     setAdjustments({ ...EMPTY_ADJUSTMENTS });
     setPageIndex(0);
     setScreen('quiz');
+  };
+
+  const handleStart = () => {
+    stripGuideHash();
+    setGuideOpen(false);
+    startOrResume();
     scrollPageTop(false);
   };
 
@@ -252,19 +264,41 @@ export default function App() {
   };
 
   const handleHome = () => {
+    stripGuideHash();
+    setGuideOpen(false);
     setScreen('home');
     scrollPageTop(false);
   };
 
-  const handleRestart = () => {
+  const openGuide = useCallback(() => {
+    if (window.location.hash !== GUIDE_HASH) {
+      try {
+        window.history.pushState(null, '', GUIDE_HASH);
+      } catch {
+        window.location.hash = GUIDE_HASH;
+      }
+    }
+    setGuideOpen(true);
+    scrollPageTop(false);
+  }, []);
+
+  const requestRestart = useCallback(() => setRestartConfirmOpen(true), []);
+  const cancelRestart = useCallback(() => setRestartConfirmOpen(false), []);
+
+  const confirmRestart = useCallback(() => {
+    // Đây là hành động duy nhất xóa bài làm & kết quả đã lưu (localStorage + cookie).
+    clearBrowserState();
+    stripGuideHash();
+    setGuideOpen(false);
     setAnswers({});
     setAdjustments({ ...EMPTY_ADJUSTMENTS });
     setPageIndex(0);
     if (mode === 'mixed') setShuffleSeed(nextSeed());
     setScreen('quiz');
-    showToast('Đã làm mới bài làm. Bắt đầu lại từ trang 1 nhé.');
+    setRestartConfirmOpen(false);
+    showToast('Đã xóa bài làm cũ và bắt đầu bài mới từ trang 1.');
     scrollPageTop(false);
-  };
+  }, [mode, showToast]);
 
   const handleToggleAdjustment = (key: AdjustmentKey) => {
     setAdjustments((previous) => ({ ...previous, [key]: !previous[key] }));
@@ -300,8 +334,8 @@ export default function App() {
     });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
-    const fileName = buildExportFileName(now);
     anchor.href = url;
+    const fileName = buildExportFileName(now);
     anchor.download = fileName;
     document.body.appendChild(anchor);
     anchor.click();
@@ -310,9 +344,20 @@ export default function App() {
     showToast(`Đã xuất file ${fileName}.`);
   };
 
+  const view: View = guideOpen ? 'guide' : screen;
+
   return (
     <>
-      {screen === 'results' && result ? (
+      {view === 'guide' ? (
+        <GuideScreen
+          answeredCount={answeredCount}
+          isComplete={allAnswered}
+          hasProgress={answeredCount > 0}
+          onPrimary={handleStart}
+          onRestart={requestRestart}
+          onHome={handleHome}
+        />
+      ) : view === 'results' && result ? (
         <ResultsScreen
           result={result}
           mode={mode}
@@ -321,10 +366,11 @@ export default function App() {
           onResetAdjustments={handleResetAdjustments}
           onCopy={handleCopy}
           onExport={handleExport}
-          onRestart={handleRestart}
+          onRestart={requestRestart}
           onHome={handleHome}
+          onOpenGuide={openGuide}
         />
-      ) : screen === 'quiz' ? (
+      ) : view === 'quiz' ? (
         <QuizScreen
           pages={pages}
           pageIndex={Math.min(pageIndex, pages.length - 1)}
@@ -337,6 +383,7 @@ export default function App() {
           onQuickFill={handleQuickRandom}
           onFinish={handleFinish}
           onExit={handleHome}
+          onOpenGuide={openGuide}
         />
       ) : (
         <HomeScreen
@@ -346,8 +393,12 @@ export default function App() {
           onStart={handleStart}
           onQuickRandom={handleQuickRandom}
           onPreset={handlePreset}
+          onRestart={requestRestart}
+          onOpenGuide={openGuide}
         />
       )}
+
+      {restartConfirmOpen && <RestartDialog onCancel={cancelRestart} onConfirm={confirmRestart} />}
 
       {toast && (
         <div className="toast" role="status" aria-live="polite" key={toast.id}>

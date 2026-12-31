@@ -11,6 +11,7 @@ import {
   Info,
   Quote,
   RotateCcw,
+  Save,
   Scale,
   ShieldCheck,
   type LucideIcon,
@@ -45,6 +46,7 @@ interface ResultsScreenProps {
   onExport: () => void;
   onRestart: () => void;
   onHome: () => void;
+  onOpenGuide: () => void;
 }
 
 type GroupFilter = 'all' | GroupId;
@@ -178,6 +180,7 @@ export function ResultsScreen({
   onExport,
   onRestart,
   onHome,
+  onOpenGuide,
 }: ResultsScreenProps) {
   const [activeGroup, setActiveGroup] = useState<GroupFilter>('all');
 
@@ -194,6 +197,10 @@ export function ResultsScreen({
       <header className="site-header results-header">
         <Brand onClick={onHome} />
         <div className="result-actions">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onOpenGuide}>
+            <BookOpen size={16} aria-hidden="true" />
+            Cách dùng
+          </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onCopy}>
             <Copy size={16} aria-hidden="true" />
             <span className="btn-wide">Sao chép tóm tắt</span>
@@ -203,8 +210,13 @@ export function ResultsScreen({
             <Download size={16} aria-hidden="true" />
             Xuất JSON
           </button>
-          <button type="button" className="btn btn-primary btn-sm" onClick={onRestart}>
-            <RotateCcw size={16} aria-hidden="true" />
+          <button
+            type="button"
+            className="btn btn-restart result-restart-top"
+            onClick={onRestart}
+            title="Xóa bài đã lưu và làm test mới"
+          >
+            <RotateCcw size={17} strokeWidth={2.3} aria-hidden="true" />
             Làm lại
           </button>
         </div>
@@ -217,6 +229,12 @@ export function ResultsScreen({
               Kết quả · 65/65 câu · Chế độ {QUIZ_MODE_LABELS[mode]}
             </p>
             <h1>Hồ sơ môn thi của bạn.</h1>
+            <p className="results-saved-note">
+              <Save size={15} strokeWidth={2.2} aria-hidden="true" />
+              <span>
+                Đã lưu trên máy này — về trang chủ vẫn còn, chỉ <strong>“Làm lại”</strong> mới xóa.
+              </span>
+            </p>
           </div>
           <p className="results-intro-note">
             Chấm tức thì bằng rule engine ngay trên trình duyệt. Bật “Điều chỉnh nhanh” nếu bạn muốn thêm
@@ -527,11 +545,12 @@ export function ResultsScreen({
 
         <section className="result-cta" aria-label="Lưu và làm lại">
           <div>
-            <p className="eyebrow">Lưu lại để cân nhắc</p>
+            <p className="eyebrow">Đã lưu trên máy bạn</p>
             <h2>Đọc kỹ Top 3, rồi tự quyết định.</h2>
             <p>
-              Kết quả này chỉ là la bàn. Hãy thử một đề HSG thật, hỏi giáo viên bộ môn và học thử vài tuần
-              trước khi chốt.
+              Kết quả này chỉ là la bàn — hãy thử một đề HSG thật, hỏi giáo viên bộ môn và học thử vài tuần
+              trước khi chốt. Bài làm đã tự lưu trên trình duyệt: quay lại, chụp màn hình hay chia sẻ bất cứ
+              lúc nào. Muốn làm test khác, bấm <strong>“Làm lại bài mới”</strong>.
             </p>
           </div>
           <div className="result-cta-actions">
@@ -543,11 +562,23 @@ export function ResultsScreen({
               <Download size={17} aria-hidden="true" />
               Xuất JSON
             </button>
-            <button type="button" className="btn btn-primary" onClick={onRestart}>
-              <RotateCcw size={17} aria-hidden="true" />
-              Làm lại từ đầu
+            <button
+              type="button"
+              className="btn btn-restart btn-lg result-cta-restart"
+              onClick={onRestart}
+              title="Xóa bài đã lưu và làm test mới từ câu 1"
+            >
+              <RotateCcw size={19} strokeWidth={2.3} aria-hidden="true" />
+              Làm lại bài mới
             </button>
           </div>
+          <p className="result-cta-note">
+            <BookOpen size={14} aria-hidden="true" />
+            <button type="button" className="text-btn text-btn-light" onClick={onOpenGuide}>
+              Xem Cách dùng
+            </button>
+            để biết điều gì được giữ lại và khi nào dữ liệu bị xóa.
+          </p>
         </section>
       </main>
 

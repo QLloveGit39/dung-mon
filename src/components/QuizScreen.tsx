@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, Info, Shuffle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, Info, Shuffle } from 'lucide-react';
 import { DIMENSIONS, DIMENSION_BY_KEY, SUBJECT_BY_ID } from '../data/subjects';
 import type { QuizMode, QuizPage } from '../engine/quiz';
 import { countPageAnswered } from '../engine/quiz';
@@ -18,6 +18,7 @@ interface QuizScreenProps {
   onQuickFill: () => void;
   onFinish: () => void;
   onExit: () => void;
+  onOpenGuide: () => void;
 }
 
 const TOTAL = 65;
@@ -34,6 +35,7 @@ export function QuizScreen({
   onQuickFill,
   onFinish,
   onExit,
+  onOpenGuide,
 }: QuizScreenProps) {
   const safeIndex = Math.min(Math.max(pageIndex, 0), pages.length - 1);
   const page = pages[safeIndex];
@@ -69,6 +71,15 @@ export function QuizScreen({
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm quiz-guide-btn"
+            onClick={onOpenGuide}
+            title="Cách dùng: về trang chủ vẫn giữ tiến độ, chỉ Làm lại mới xóa"
+          >
+            <BookOpen size={15} strokeWidth={2.1} aria-hidden="true" />
+            Cách dùng
+          </button>
           <button
             type="button"
             className="btn btn-outline btn-sm quiz-fill-btn"
@@ -294,8 +305,8 @@ export function QuizScreen({
       </main>
 
       <footer className="quiz-footnote">
-        <span>Đúng Môn · engine rule-v1</span>
-        <span>Không AI · Không backend · Câu trả lời chỉ lưu trên máy bạn</span>
+        <span>Đúng Môn · engine rule-v1 · Tiến độ tự lưu trên máy</span>
+        <span>Về trang chủ vẫn giữ bài · chỉ “Làm lại” mới xóa</span>
       </footer>
     </div>
   );

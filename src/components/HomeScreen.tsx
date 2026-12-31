@@ -1,4 +1,14 @@
-import { ArrowRight, ArrowUpRight, Clock3, Layers3, Scale, ShieldCheck, Shuffle } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock3,
+  Layers3,
+  RotateCcw,
+  Scale,
+  ShieldCheck,
+  Shuffle,
+} from 'lucide-react';
 import { DIMENSIONS, GROUPS, SUBJECTS } from '../data/subjects';
 import { DEMO_PRESETS, type DemoPresetId } from '../engine/presets';
 import { Brand } from './Brand';
@@ -10,6 +20,8 @@ interface HomeScreenProps {
   onStart: () => void;
   onQuickRandom: () => void;
   onPreset: (presetId: DemoPresetId) => void;
+  onRestart: () => void;
+  onOpenGuide: () => void;
 }
 
 export function HomeScreen({
@@ -19,8 +31,15 @@ export function HomeScreen({
   onStart,
   onQuickRandom,
   onPreset,
+  onRestart,
+  onOpenGuide,
 }: HomeScreenProps) {
-  const primaryLabel = isComplete ? 'Xem kết quả' : hasProgress ? 'Tiếp tục làm bài' : 'Bắt đầu làm bài';
+  const primaryLabel = isComplete
+    ? 'Xem kết quả đã lưu'
+    : hasProgress
+      ? 'Tiếp tục làm bài'
+      : 'Bắt đầu làm bài';
+  const navCtaLabel = isComplete ? 'Xem kết quả' : hasProgress ? 'Tiếp tục' : 'Làm bài';
 
   return (
     <div className="home-page">
@@ -29,8 +48,11 @@ export function HomeScreen({
         <nav className="home-nav" aria-label="Điều hướng chính">
           <a href="#cach-tinh-diem">Cách tính điểm</a>
           <a href="#thu-mau">Xem thử</a>
+          <button type="button" className="nav-link" onClick={onOpenGuide}>
+            Cách dùng
+          </button>
           <button type="button" className="nav-cta" onClick={onStart}>
-            {hasProgress ? 'Tiếp tục' : 'Làm bài'}
+            {navCtaLabel}
             <ArrowUpRight size={15} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </nav>
@@ -69,10 +91,33 @@ export function HomeScreen({
               </button>
             </div>
 
-            {hasProgress && !isComplete && (
-              <p className="resume-note">
-                Bạn đã trả lời <strong>{answeredCount}/65</strong> câu. Tiếp tục đúng chỗ cũ nhé.
-              </p>
+            {hasProgress && (
+              <div className={`saved-banner${isComplete ? ' is-complete' : ''}`} role="status">
+                <span className="saved-banner-icon" aria-hidden="true">
+                  <CheckCircle2 size={19} strokeWidth={2.2} />
+                </span>
+                <div className="saved-banner-copy">
+                  <strong>
+                    {isComplete
+                      ? 'Bài làm & kết quả đã được lưu trên máy này.'
+                      : `Đã lưu ${answeredCount}/65 câu trả lời.`}
+                  </strong>
+                  <span>
+                    {isComplete
+                      ? 'Quay lại lúc nào cũng xem được, không cần làm lại — chỉ “Làm lại” mới xóa.'
+                      : 'Về trang chủ vẫn không mất; bấm “Tiếp tục làm bài” để làm tiếp đúng chỗ cũ.'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-restart btn-sm"
+                  onClick={onRestart}
+                  title="Xóa bài cũ và bắt đầu test mới"
+                >
+                  <RotateCcw size={15} strokeWidth={2.2} aria-hidden="true" />
+                  Làm lại
+                </button>
+              </div>
             )}
 
             <ul className="hero-trust" aria-label="Thông tin nhanh">
@@ -243,6 +288,9 @@ export function HomeScreen({
         <div className="footer-meta">
           <span>Không backend · Không AI/LLM · Không tốn token</span>
           <span>Dữ liệu bài làm chỉ nằm trong trình duyệt của bạn.</span>
+          <button type="button" className="footer-link" onClick={onOpenGuide}>
+            Cách dùng &amp; câu hỏi thường gặp
+          </button>
         </div>
       </footer>
     </div>

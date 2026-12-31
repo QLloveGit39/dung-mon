@@ -14,7 +14,9 @@ Web app tiếng Việt giúp học sinh THPT chọn môn thi HSG dựa trên **6
   - Biểu đồ 13 môn, lọc theo nhóm Tự nhiên / Xã hội / Ngoại ngữ / Công nghệ.
   - 2 môn thấp nhất nên cân nhắc lại.
 - **Điều chỉnh nhanh**: Ưu tiên tốc độ bứt phá, Thiên về suy luận/cơ chế, Thiên về ngôn ngữ/ghi nhớ, Tránh áp lực tính toán nặng — tính lại toàn bộ bảng điểm ngay lập tức.
-- **Chia sẻ kết quả**: Xuất JSON, Sao chép tóm tắt, Làm lại. Tiến độ làm bài được lưu trong `localStorage` (`dung-mon:state:v1`), tải lại trang không mất bài.
+- **Chia sẻ kết quả**: Xuất JSON, Sao chép tóm tắt, Làm lại. Tiến độ làm bài và kết quả được lưu tự động trong `localStorage` (`dung-mon:state:v1`) và một cookie rút gọn dự phòng (`dung-mon-progress`).
+- **Giữ bài khi về trang chủ**: quay về trang chủ, đóng tab hay tải lại trang vẫn còn nguyên bài làm/kết quả để xem lại, chụp màn hình hoặc chia sẻ. **Chỉ nút “Làm lại”** (màu san hô, có hộp thoại xác nhận) mới xóa dữ liệu để bắt đầu test mới.
+- **Trang Cách dùng** (`#huong-dan`): giải thích 5 bước sử dụng, bảng phân biệt “về trang chủ / đóng tab / làm lại”, nơi lưu dữ liệu và câu hỏi thường gặp.
 
 ## Chạy dự án
 
@@ -94,31 +96,43 @@ src/
     quiz.ts               chia trang (theo môn / trộn đều), PRNG có seed
     presets.ts            hồ sơ mẫu + điền ngẫu nhiên
     format.ts             xuất JSON + tóm tắt văn bản
-    *.test.ts             38 unit test
+    persistence.ts        lưu localStorage + cookie rút gọn dự phòng, chỉ “Làm lại” mới xóa
+    *.test.ts             47 unit test
   components/
-    HomeScreen.tsx        trang giới thiệu, phương pháp, hồ sơ mẫu
+    HomeScreen.tsx        trang giới thiệu, phương pháp, hồ sơ mẫu, banner bài đã lưu
     QuizScreen.tsx        làm bài, tiến độ, chuyển trang
-    ResultsScreen.tsx     Top 1, Top 3, biểu đồ, điều chỉnh, CTA
+    ResultsScreen.tsx     Top 1, Top 3, biểu đồ, điều chỉnh, CTA, nút Làm lại nổi bật
+    GuideScreen.tsx       trang Cách dùng (#huong-dan) + FAQ
+    RestartDialog.tsx     hộp thoại xác nhận xóa bài & làm lại
     LikertScale.tsx, WarningBanner.tsx, Brand.tsx
-  App.tsx                 state machine, localStorage, xuất/chép
+  App.tsx                 state machine, persistence, điều hướng, xuất/chép
   styles.css              design system + responsive
+public/
+  share-card.png          ảnh OG/Twitter 1200×630
+  youtube-thumbnail.png   thumbnail YouTube 1280×720 (16:9), không có bản Stories
+  share-preview.html      trang xem trước thẻ chia sẻ trên Zalo, Messenger, X, Telegram, Threads, YouTube
 ```
 
 ## Kiểm thử
 
-38 test trong 3 tệp:
+47 test trong 4 tệp:
 
 - `recommend.test.ts` — công thức điểm, điều chỉnh, đủ 13 môn, không NaN, xếp hạng/tie-breaker ổn định, cảnh báo, fit level, kết quả các hồ sơ mẫu.
 - `quiz.test.ts` — 13 × 5 = 65 câu, không trùng câu, chế độ trộn đều (mỗi trang 5 môn × 5 chiều, mỗi môn đủ 5 chiều).
 - `format.test.ts` — JSON export đủ trường, tên tệp, tóm tắt văn bản.
+- `persistence.test.ts` — mã hóa/giải mã cookie, chịu dữ liệu rác, ưu tiên localStorage rồi mới đến cookie, thuộc tính cookie ghi/xóa.
 
 ## Ghi chú thiết kế
 
 - Màu chủ đạo: giấy ấm `#f5efe3`, xanh rừng `#1d4a3c`, san hô `#df6843`, kem `#fbf7ef`; font Lora (tiêu đề) + Be Vietnam Pro (nội dung).
-- Không có yêu cầu mạng khi sử dụng. Dữ liệu bài làm chỉ nằm trong `localStorage` của máy người dùng; xuất JSON/chép tóm tắt do người dùng chủ động thực hiện.
+- Không có yêu cầu mạng khi sử dụng. Dữ liệu bài làm chỉ nằm trong trình duyệt của máy người dùng (`localStorage` + cookie dự phòng); không có backend, không theo dõi. Xuất JSON/chép tóm tắt do người dùng chủ động thực hiện. Xóa dữ liệu trang trong trình duyệt hoặc dùng chế độ ẩn danh cũng sẽ xóa bài đã lưu.
 
 ## Chia sẻ & triển khai
 
 - Trang công khai: https://qllovegit39.github.io/dung-mon/ (GitHub Pages, nguồn: nhánh `gh-pages`, thư mục `/`).
-- Ảnh chia sẻ 1200×630: `public/share-card.png`; thẻ Open Graph / Twitter Card khai báo trong `index.html` với URL tuyệt đối.
-- Cập nhật bản mới: `npm run deploy` (build → đẩy `dist/` lên nhánh `gh-pages`). Sau khi đổi ảnh đại diện chia sẻ, dùng Facebook Sharing Debugger để làm mới cache.
+- Ảnh chia sẻ 1200×630: `public/share-card.png` (font Lora + Be Vietnam Pro nhúng sẵn, tiếng Việt có dấu chuẩn); thẻ Open Graph / Twitter Card khai báo trong `index.html` với URL tuyệt đối (`og:image`, `og:image:url`, `og:image:secure_url`, `twitter:image`, `twitter:image:alt`).
+  - **Zalo, Messenger, Threads, Telegram, Facebook** đọc thẻ Open Graph (ảnh 1200×630 + tiêu đề + mô tả + tên miền).
+  - **X (Twitter)** đọc Twitter Card `summary_large_image`.
+- **YouTube**: `public/youtube-thumbnail.png` kích thước 1280×720 (16:9), chữ lớn, tương phản cao — tải lên làm thumbnail video. Không tạo ảnh Stories/9:16.
+- Trang xem trước: https://qllovegit39.github.io/dung-mon/share-preview.html (cũng có link từ trang Cách dùng) mô phỏng thẻ chia sẻ trên Zalo, Messenger, X, Telegram, Threads và thumbnail YouTube.
+- Cập nhật bản mới: `npm run deploy` (build → đẩy `dist/` lên nhánh `gh-pages`). Sau khi đổi ảnh đại diện chia sẻ, dùng Facebook Sharing Debugger để làm mới cache (các nền tảng khác cũng có thể cần vài phút để đọc ảnh mới).
